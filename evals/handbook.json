@@ -1,0 +1,10 @@
+[
+  "Northwind Labs is a fictional company used for testing. Office hours are 9 am to 6 pm, Monday to Friday. Employees may start up to one hour early or late if their team lead agrees. Core hours, when everyone must be available, are 11 am to 4 pm.",
+  "Annual leave is 20 working days per year. Up to 5 unused days carry over into the next year and expire on 31 March. Leave requests must be submitted at least two weeks in advance through the HR portal. Sick leave is 10 days per year.",
+  "Employees may work remotely up to 2 days per week. Remote work is not available during the first month of employment. The company provides a one-time home office allowance of 150 dollars. A VPN must be used whenever company systems are accessed from outside the office.",
+  "Passwords must be at least 14 characters long. Multi-factor authentication is mandatory for email and source control. Lost or stolen laptops must be reported to the security team within 2 hours. Company data must never be copied to personal storage accounts.",
+  "Travel expenses must be filed within 30 days of the trip. The daily meal limit is 40 dollars. Flights longer than 8 hours may be booked in premium economy. Receipts are required for any expense above 10 dollars.",
+  "The probation period lasts 3 months. During probation either side may end employment with one week of notice. After probation the notice period is one month. A performance review takes place at the end of probation and then every six months.",
+  "Each employee has a yearly learning budget of 500 dollars for courses, books and certifications. Unused budget does not carry over. Employees who attend a paid conference are expected to share what they learned in a team session within two weeks.",
+  "Every code change needs a pull request approved by at least one other engineer. Deployments to production are not allowed on Fridays except for urgent security fixes. The on-call rotation changes every Monday, and on-call engineers must respond within 15 minutes."
+]

@@ -1,0 +1,20 @@
+{"question": "What are the core hours?", "expected": "11 am to 4 pm", "evidence": "11 am to 4 pm"}
+{"question": "How many days of annual leave do I get?", "expected": "20 working days", "evidence": "20 working days"}
+{"question": "When do carried over leave days expire?", "expected": "31 March", "evidence": "expire on 31 March"}
+{"question": "How early must I request leave?", "expected": "At least two weeks in advance", "evidence": "two weeks in advance"}
+{"question": "How much sick leave is there?", "expected": "10 days per year", "evidence": "Sick leave is 10 days"}
+{"question": "How often can I work from home?", "expected": "Up to 2 days per week", "evidence": "up to 2 days per week"}
+{"question": "What is the home office allowance?", "expected": "A one-time 150 dollars", "evidence": "150 dollars"}
+{"question": "What is the minimum password length?", "expected": "14 characters", "evidence": "at least 14 characters"}
+{"question": "How quickly must I report a stolen laptop?", "expected": "Within 2 hours", "evidence": "within 2 hours"}
+{"question": "What is the deadline for filing travel expenses?", "expected": "30 days after the trip", "evidence": "within 30 days"}
+{"question": "What is the daily meal limit?", "expected": "40 dollars", "evidence": "40 dollars"}
+{"question": "How long is probation?", "expected": "3 months", "evidence": "lasts 3 months"}
+{"question": "What is the notice period after probation?", "expected": "One month", "evidence": "notice period is one month"}
+{"question": "What is the yearly learning budget?", "expected": "500 dollars", "evidence": "500 dollars"}
+{"question": "Can we deploy to production on a Friday?", "expected": "Only for urgent security fixes", "evidence": "except for urgent security fixes"}
+{"question": "How fast must on-call engineers respond?", "expected": "Within 15 minutes", "evidence": "within 15 minutes"}
+{"question": "What health insurance does the company offer?", "expected": null, "evidence": null}
+{"question": "How much is the annual salary bonus?", "expected": null, "evidence": null}
+{"question": "How long is parental leave?", "expected": null, "evidence": null}
+{"question": "Which programming language must engineers use?", "expected": null, "evidence": null}
