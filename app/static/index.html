@@ -129,20 +129,30 @@ function show(card, result) {
     card.replaceChildren(el("p", "text", "I don't know. Your documents don't seem to cover this."));
     return;
   }
-  result.answer.split(/(\[\d+\])/).forEach(part => {
-    const match = part.match(/^\[(\d+)\]$/);
-    if (match && result.sources.some(s => s.id === +match[1])) {
-      const cite = el("button", "cite", match[1]);
-      cite.type = "button";
-      cite.setAttribute("aria-label", "Show source " + match[1]);
-      cite.onclick = () => {
-        details.open = true;
-        quotes.forEach(q => q.node.classList.toggle("on", q.id === +match[1]));
-        quotes.find(q => q.id === +match[1]).node.scrollIntoView({block: "nearest"});
-      };
-      text.append(cite);
-    } else text.append(part);
+  const citeButton = id => {
+    const cite = el("button", "cite", String(id));
+    cite.type = "button";
+    cite.setAttribute("aria-label", "Show source " + id);
+    cite.onclick = () => {
+      details.open = true;
+      quotes.forEach(q => q.node.classList.toggle("on", q.id === id));
+      quotes.find(q => q.id === id).node.scrollIntoView({block: "nearest"});
+    };
+    return cite;
+  };
+  // Handles the little Markdown models tend to send: bullets, **bold** and [1] or [2, 3]
+  const addInline = (parent, source) => source.split(/(\*\*[^*\n]+\*\*|\[\d+(?:\s*,\s*\d+)*\])/).forEach(part => {
+    if (/^\*\*[^*\n]+\*\*$/.test(part)) {
+      const strong = el("strong");
+      addInline(strong, part.slice(2, -2));
+      parent.append(strong);
+    } else if (/^\[\d+(?:\s*,\s*\d+)*\]$/.test(part)) {
+      const ids = part.slice(1, -1).split(",").map(Number);
+      if (ids.every(id => result.sources.some(s => s.id === id))) parent.append(...ids.map(citeButton));
+      else parent.append(part);
+    } else parent.append(part);
   });
+  addInline(text, result.answer.replace(/^(\s*)[*-]\s+/gm, "$1• "));
   details.append(el("summary", "", "Passages searched (" + result.sources.length + ")"));
   result.sources.forEach(s => {
     const quote = el("blockquote");
