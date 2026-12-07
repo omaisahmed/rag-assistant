@@ -1,6 +1,9 @@
 from functools import lru_cache
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, UploadFile
+from fastapi.responses import FileResponse, JSONResponse
+from openai import APIError
 from pydantic import BaseModel, Field
 
 from . import config
@@ -9,6 +12,7 @@ from .llm import LLM
 from .store import Store
 
 app = FastAPI(title="Document Q&A Assistant")
+PAGE = Path(__file__).parent / "static" / "index.html"
 
 
 @lru_cache
@@ -19,6 +23,33 @@ def get_llm() -> LLM:
 @lru_cache
 def get_store() -> Store:
     return Store(config.DATA_PATH)
+
+
+@app.exception_handler(APIError)
+def provider_error(request, error: APIError):
+    status = getattr(error, "status_code", None)
+    message = {429: "The model's usage limit was reached. Wait a minute and try again.",
+               401: "The API key was rejected. Check LLM_API_KEY in .env.",
+               404: "Model not found. Check the model names in .env."}.get(
+        status, "The model service did not respond. Check the terminal and your .env settings.")
+    return JSONResponse({"detail": message}, status_code=502)
+
+
+@app.get("/", include_in_schema=False)
+def home():
+    return FileResponse(PAGE)
+
+
+@app.get("/documents")
+def documents(store=Depends(get_store)):
+    return store.documents()
+
+
+@app.delete("/documents/{name:path}")
+def remove(name: str, store=Depends(get_store)):
+    if not store.delete(name):
+        raise HTTPException(404, "Document not found")
+    return {"deleted": name}
 
 
 class Question(BaseModel):
@@ -37,7 +68,9 @@ def upload(file: UploadFile, llm=Depends(get_llm), store=Depends(get_store)):
     chunks = chunk_pages(pages, file.filename)
     if not chunks:
         raise HTTPException(400, "No text found (scanned PDFs need OCR)")
-    store.add(chunks, llm.embed([c["text"] for c in chunks]))
+    vectors = llm.embed([c["text"] for c in chunks])
+    store.delete(file.filename)  # a new version replaces the old one
+    store.add(chunks, vectors)
     return {"file": file.filename, "chunks": len(chunks)}
 
 
@@ -48,6 +81,6 @@ def ask(body: Question, llm=Depends(get_llm), store=Depends(get_store)):
         return {"answer": "I don't know.", "sources": []}
     return {
         "answer": llm.answer(body.question, chunks),
-        "sources": [{"id": i, "file": c["source"], "page": c["page"], "text": c["text"][:200]}
+        "sources": [{"id": i, "file": c["source"], "page": c["page"], "text": c["text"]}
                     for i, c in enumerate(chunks, 1)],
     }

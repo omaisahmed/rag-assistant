@@ -9,7 +9,7 @@ Question -> vector search + BM25 -> rank fusion -> LLM answer with [n] citations
 ## Run
     cp .env.example .env      # add your key and model names
     docker compose up --build
-Open http://localhost:8000/docs
+Open http://localhost:8000 (API docs at /docs)
 
 Without Docker:
 
@@ -24,7 +24,6 @@ Without Docker:
 - No login: for local use only
 - Scanned PDFs are not supported (no OCR)
 - BM25 scans every chunk per query: fine for small collections only
-- A changed file re-uploaded under the same name keeps its old chunks
 - If you change EMBED_MODEL, delete data/ and upload again
 
 ## Evaluation

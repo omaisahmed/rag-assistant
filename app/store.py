@@ -63,3 +63,16 @@ class Store:
             for rank, pid in enumerate(ranking):
                 fused[pid] += 1 / (60 + rank)
         return [payloads[pid] for pid, _ in fused.most_common(k)]
+
+    def documents(self) -> list[dict]:
+        if not self.db.collection_exists(COLLECTION):
+            return []
+        counts = Counter(p.payload["source"] for p in self._all())
+        return [{"name": name, "chunks": n} for name, n in sorted(counts.items())]
+
+    def delete(self, source: str) -> bool:
+        ids = [] if not self.db.collection_exists(COLLECTION) else \
+            [p.id for p in self._all() if p.payload["source"] == source]
+        if ids:
+            self.db.delete(COLLECTION, points_selector=models.PointIdsList(points=ids))
+        return bool(ids)

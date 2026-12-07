@@ -60,3 +60,13 @@ def test_empty_store_says_dont_know(client):
 
 def test_bad_file_rejected(client):
     assert client.post("/documents", files={"file": ("a.pdf", b"nope")}).status_code == 400
+
+
+def test_page_list_replace_delete(client):
+    assert "Document Q&amp;A" in client.get("/").text
+    client.post("/documents", files={"file": ("p.pdf", make_pdf("Old holiday text.", "Page two."))})
+    client.post("/documents", files={"file": ("p.pdf", make_pdf("New refund text."))})
+    assert client.get("/documents").json() == [{"name": "p.pdf", "chunks": 1}]
+    assert client.delete("/documents/p.pdf").status_code == 200
+    assert client.get("/documents").json() == []
+    assert client.delete("/documents/p.pdf").status_code == 404

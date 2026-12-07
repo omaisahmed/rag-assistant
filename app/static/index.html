@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Document Q&amp;A Assistant</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<style>
+:root{--desk:#e8edf3;--paper:#fff;--ink:#14243d;--muted:#5a6a82;--line:#cfd8e4;--blue:#2447c4;--mark:#ffe76a;--bad:#a4262c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--desk);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,sans-serif}
+.app{display:grid;grid-template-columns:300px minmax(0,1fr);height:100vh;height:100dvh}
+aside{padding:24px 20px;border-right:1px solid var(--line);overflow:auto}
+h1{font:600 1.35rem/1.25 "Source Serif 4",Georgia,serif;margin:0 0 20px}
+h2{font-size:1rem;margin:24px 0 8px}
+.drop{display:block;border:2px dashed #9aabc2;border-radius:10px;padding:22px 14px;text-align:center;cursor:pointer;background:var(--paper)}
+.drop:hover,.drop.over,.drop:focus-within{border-color:var(--blue);background:#f3f6ff}
+.drop strong{display:block}.drop span,.hint{color:var(--muted);font-size:.9rem}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+li div{flex:1;min-width:0;overflow-wrap:anywhere}li small{display:block;color:var(--muted)}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:6px 12px}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#status{min-height:1.5em;margin:10px 0 0;font-size:.95rem}.error{color:var(--bad)}
+main{display:flex;flex-direction:column;min-height:0}
+#thread{flex:1;overflow:auto;padding:28px max(16px,calc((100% - 760px)/2))}
+.empty{margin-top:12vh;max-width:520px}.empty h2{font:600 1.9rem/1.2 "Source Serif 4",Georgia,serif;margin:0 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.q{margin:0 0 10px auto;width:fit-content;max-width:85%;background:var(--ink);color:#fff;padding:9px 14px;border-radius:14px 14px 2px 14px;overflow-wrap:anywhere}
+.a{background:var(--paper);border-radius:4px;padding:20px 22px;margin-bottom:28px;box-shadow:0 1px 3px #14243d22;overflow-wrap:anywhere}
+.text{font:1.08rem/1.65 "Source Serif 4",Georgia,serif;white-space:pre-wrap;margin:0}
+.cite{background:var(--mark);border:0;border-radius:3px;padding:0 5px;margin:0 1px;font:600 .8rem "Source Sans 3",sans-serif}
+details{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
+summary{cursor:pointer;font-weight:600;font-size:.95rem}
+blockquote{margin:8px 0;font:.95rem/1.55 "Source Serif 4",Georgia,serif;color:var(--muted)}
+blockquote b{display:block;font:600 .9rem "Source Sans 3",sans-serif;color:var(--ink)}
+blockquote.on span{background:var(--mark);color:var(--ink)}
+form{display:flex;gap:8px;padding:14px max(16px,calc((100% - 760px)/2)) 18px;border-top:1px solid var(--line)}
+#question{flex:1;min-width:0;font:inherit;padding:11px 14px;border:1px solid #9aabc2;border-radius:8px}
+form button{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700;padding:0 22px}
+@media(max-width:720px){.app{display:flex;flex-direction:column;height:auto;min-height:100dvh}aside{border-right:0;border-bottom:1px solid var(--line)}main{flex:1;min-height:70dvh}.empty{margin-top:0}form{position:sticky;bottom:0;background:var(--desk)}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <h1>Document Q&amp;A Assistant</h1>
+    <label class="drop" id="drop">
+      <strong>Add a PDF</strong><span>Drop it here or click to choose (up to 10 MB)</span>
+      <input type="file" id="file" accept="application/pdf,.pdf">
+    </label>
+    <p id="status" role="status"></p>
+    <h2>Your documents</h2>
+    <ul id="docs"></ul>
+    <p class="hint">Text is sent to your model provider. Don't upload private files.</p>
+  </aside>
+  <main>
+    <div id="thread" aria-live="polite">
+      <div class="empty" id="empty">
+        <h2>Ask your documents a question</h2>
+        <p>Answers come only from the PDFs you add, with the passages they rely on. Questions are answered one at a time, without memory of earlier ones.</p>
+        <div class="chips">
+          <button type="button">What is this document about?</button>
+          <button type="button">List the key points</button>
+          <button type="button">What dates are mentioned?</button>
+        </div>
+      </div>
+    </div>
+    <form id="form">
+      <input id="question" aria-label="Your question" placeholder="Ask a question about your documents" minlength="3" maxlength="1000" required autocomplete="off">
+      <button id="send">Ask</button>
+    </form>
+  </main>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+// textContent only: document text and model output are never treated as HTML
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+
+async function api(url, options) {
+  let response;
+  try { response = await fetch(url, options); } catch { throw new Error("Can't reach the server. Is it still running?"); }
+  const body = await response.json().catch(() => null);
+  if (!response.ok || body === null)
+    throw new Error(typeof body?.detail === "string" ? body.detail : "Request failed. Check the server terminal.");
+  return body;
+}
+
+function status(text, bad) { $("status").textContent = text; $("status").className = bad ? "error" : ""; }
+
+async function refresh() {
+  try {
+    const docs = await api("/documents");
+    $("docs").replaceChildren(...docs.map(d => {
+      const item = el("li"), info = el("div", "", d.name), remove = el("button", "", "Remove");
+      info.append(el("small", "", d.chunks + (d.chunks === 1 ? " passage" : " passages")));
+      remove.setAttribute("aria-label", "Remove " + d.name);
+      remove.onclick = async () => {
+        remove.disabled = true;
+        try { await api("/documents/" + encodeURIComponent(d.name), {method: "DELETE"}); status("Removed " + d.name); }
+        catch (e) { status(e.message, true); }
+        refresh();
+      };
+      item.append(info, remove);
+      return item;
+    }));
+    if (!docs.length) $("docs").append(el("li", "hint", "No documents yet. Add a PDF to start."));
+  } catch (e) { status(e.message, true); }
+}
+
+async function upload(file) {
+  if (!file || $("file").disabled) return;
+  $("file").disabled = true;
+  status("Reading " + file.name + "…");
+  const data = new FormData();
+  data.append("file", file);
+  try { await api("/documents", {method: "POST", body: data}); status("Added " + file.name); await refresh(); }
+  catch (e) { status(e.message, true); }
+  $("file").disabled = false;
+  $("file").value = "";
+}
+
+function show(card, result) {
+  const text = el("p", "text"), details = el("details"), quotes = [];
+  const refused = /^i don['’]t know\.?$/i.test(result.answer.trim());
+  if (refused) {
+    card.replaceChildren(el("p", "text", "I don't know. Your documents don't seem to cover this."));
+    return;
+  }
+  result.answer.split(/(\[\d+\])/).forEach(part => {
+    const match = part.match(/^\[(\d+)\]$/);
+    if (match && result.sources.some(s => s.id === +match[1])) {
+      const cite = el("button", "cite", match[1]);
+      cite.type = "button";
+      cite.setAttribute("aria-label", "Show source " + match[1]);
+      cite.onclick = () => {
+        details.open = true;
+        quotes.forEach(q => q.node.classList.toggle("on", q.id === +match[1]));
+        quotes.find(q => q.id === +match[1]).node.scrollIntoView({block: "nearest"});
+      };
+      text.append(cite);
+    } else text.append(part);
+  });
+  details.append(el("summary", "", "Passages searched (" + result.sources.length + ")"));
+  result.sources.forEach(s => {
+    const quote = el("blockquote");
+    quote.append(el("b", "", "[" + s.id + "] " + s.file + ", page " + s.page), el("span", "", s.text));
+    quotes.push({id: s.id, node: quote});
+    details.append(quote);
+  });
+  card.replaceChildren(text, details);
+}
+
+$("form").onsubmit = async event => {
+  event.preventDefault();
+  const question = $("question").value.trim();
+  if (question.length < 3 || $("send").disabled) return;
+  $("send").disabled = true;
+  $("empty").hidden = true;
+  const card = el("div", "a", "Searching your documents…");
+  $("thread").append(el("p", "q", question), card);
+  card.scrollIntoView({block: "end"});
+  try {
+    show(card, await api("/ask", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({question})}));
+    $("question").value = "";
+  } catch (e) { card.replaceChildren(el("p", "error", e.message)); }
+  $("send").disabled = false;
+  card.scrollIntoView({block: "nearest"});
+};
+
+document.querySelectorAll(".chips button").forEach(b => b.onclick = () => { $("question").value = b.textContent; $("question").focus(); });
+$("file").onchange = () => upload($("file").files[0]);
+["dragenter", "dragover"].forEach(n => $("drop").addEventListener(n, e => { e.preventDefault(); $("drop").classList.add("over"); }));
+["dragleave", "drop"].forEach(n => $("drop").addEventListener(n, e => { e.preventDefault(); $("drop").classList.remove("over"); }));
+$("drop").addEventListener("drop", e => upload(e.dataTransfer.files[0]));
+refresh();
+</script>
+</body>
+</html>
