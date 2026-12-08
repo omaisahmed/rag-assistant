@@ -180,7 +180,7 @@ $("form").onsubmit = async event => {
   card.scrollIntoView({block: "nearest"});
 };
 
-document.querySelectorAll(".chips button").forEach(b => b.onclick = () => { $("question").value = b.textContent; $("question").focus(); });
+document.querySelectorAll(".chips button").forEach(b => b.onclick = () => { $("question").value = b.textContent; $("form").requestSubmit(); });
 $("file").onchange = () => upload($("file").files[0]);
 ["dragenter", "dragover"].forEach(n => $("drop").addEventListener(n, e => { e.preventDefault(); $("drop").classList.add("over"); }));
 ["dragleave", "drop"].forEach(n => $("drop").addEventListener(n, e => { e.preventDefault(); $("drop").classList.remove("over"); }));
