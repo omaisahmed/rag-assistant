@@ -168,14 +168,18 @@ $("form").onsubmit = async event => {
   const question = $("question").value.trim();
   if (question.length < 3 || $("send").disabled) return;
   $("send").disabled = true;
+  $("question").value = "";
   $("empty").hidden = true;
   const card = el("div", "a", "Searching your documents…");
   $("thread").append(el("p", "q", question), card);
   card.scrollIntoView({block: "end"});
   try {
     show(card, await api("/ask", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({question})}));
-    $("question").value = "";
-  } catch (e) { card.replaceChildren(el("p", "error", e.message)); }
+  } catch (e) {
+    card.replaceChildren(el("p", "error", e.message));
+    // Give the question back for a retry, unless something new has been typed
+    if (!$("question").value) $("question").value = question;
+  }
   $("send").disabled = false;
   card.scrollIntoView({block: "nearest"});
 };
